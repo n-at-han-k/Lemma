@@ -1,0 +1,69 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Copyright (C) 2017-present Robert Griesel
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see <http://www.gnu.org/licenses/>
+
+require 'bundler/setup'
+require_relative '../lib/lemma'
+
+# Initialize paths
+resources_path = File.expand_path('../data/resources', __dir__)
+Lemma::Services::Paths.init(resources_path)
+
+# Initialize version
+Lemma::Services::AppInfo.init_lemma_version(Lemma::VERSION)
+
+# Setup fonts
+font_path = File.join(Lemma::Services::Paths.resources_folder, 'fonts')
+
+fonts_config = [
+  ['book', 'newcomputermodern/otf/NewCM10-Book.otf', 19.407, 21, 7, 0, 1],
+  ['bold', 'newcomputermodern/otf/NewCM10-Bold.otf', 19.407, 21, 7, 0, 1],
+  ['bolditalic', 'newcomputermodern/otf/NewCM10-BoldItalic.otf', 19.407, 21, 7, 0, 1],
+  ['italic', 'newcomputermodern/otf/NewCM10-Italic.otf', 19.407, 21, 7, 0, 1],
+  ['math', 'newcomputermodern/otf/NewCMMath-Book.otf', 19.407, 21, 7, 0, 1],
+  ['math_small', 'newcomputermodern/otf/NewCMMath-Book.otf', 14, 12, 2, 0, 0],
+  ['teaser', 'newcomputermodern/otf/NewCM08-Book.otf', 14, 16, 4, 0, 0],
+  ['h1', 'newcomputermodern/otf/NewCMSans10-Bold.otf', 32, 38, 11, 4, 4],
+  ['h2', 'newcomputermodern/otf/NewCMSans10-Bold.otf', 28, 33, 11, 4, 3],
+  ['h3', 'newcomputermodern/otf/NewCMSans10-Bold.otf', 24, 27, 8, 3, 2],
+  ['h4', 'newcomputermodern/otf/NewCMSans10-Book.otf', 24, 27, 8, 3, 2],
+  ['h5', 'newcomputermodern/otf/NewCMSans10-BookOblique.otf', 24, 27, 8, 3, 2],
+  ['h6', 'newcomputermodern/otf/NewCMSans10-Book.otf', 19.407, 21, 7, 0, 1],
+  ['emojis', 'Noto_Color_Emoji/NotoColorEmoji-Regular.ttf', 19.407, 21, 7, 0, 1]
+]
+
+fonts_config.each do |name, file, size, ascend, descend, padding_top, padding_bottom|
+  full_path = File.join(font_path, file)
+  Lemma::Services::TextShaper.add_font(name, full_path, size, ascend, descend, padding_top, padding_bottom)
+  Lemma::Services::TextRenderer.add_font(name, full_path, size, ascend, descend)
+end
+
+# Initialize services and repos
+Lemma::Services::Settings.init
+Lemma::ApplicationState::ApplicationState.init
+Lemma::Repos::DocumentRepo.init
+Lemma::Repos::WorkspaceRepo.init(Lemma::Repos::DocumentRepo)
+
+# Handle --time flag
+do_time = ARGV.include?('--time')
+ARGV.delete('--time') if do_time
+
+# Run application
+app = Lemma::UI::Application.new
+app.run(ARGV)
+
+# Print timing info if requested
+Lemma::Services::Timer.print_times if do_time
